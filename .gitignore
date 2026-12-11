@@ -51,3 +51,6 @@ app.*.map.json
 
 # Exceptions to above rules.
 !/packages/flutter_tools/test/data/dart_dependencies_test/**/.packages
+
+# Gradle/AGP per-project build output (android/build)
+/android/build/

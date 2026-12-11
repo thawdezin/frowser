@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_browser/models/browser_model.dart';
@@ -29,6 +31,17 @@ const double TAB_VIEWER_TOP_SCALE_TOP_OFFSET = 250.0;
 const double TAB_VIEWER_TOP_SCALE_BOTTOM_OFFSET = 230.0;
 
 void main() async {
+  await runZoned(
+    _runApplication,
+    zoneSpecification: ZoneSpecification(
+      print: (self, parent, zone, line) {
+        if (kDebugMode) parent.print(zone, line);
+      },
+    ),
+  );
+}
+
+Future<void> _runApplication() async {
   WidgetsFlutterBinding.ensureInitialized();
 
   WEB_ARCHIVE_DIR = (await getApplicationSupportDirectory()).path;

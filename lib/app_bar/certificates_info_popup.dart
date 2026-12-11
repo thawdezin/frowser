@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_browser/models/webview_model.dart';
@@ -12,6 +13,12 @@ import 'package:intl/intl.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:provider/provider.dart';
 import 'package:collection/collection.dart';
+
+void _debugLogCertificateError(Object error) {
+  if (kDebugMode) {
+    log('Certificate inspection failed: ${error.runtimeType}');
+  }
+}
 
 class CertificateInfoPopup extends StatefulWidget {
   const CertificateInfoPopup({Key? key}) : super(key: key);
@@ -91,7 +98,7 @@ class _CertificateInfoPopupState extends State<CertificateInfoPopup> {
           otherCertificates.add(cert);
           await _getOtherCertificatesFromTopMain(otherCertificates, cert);
         } catch (e) {
-          log(e.toString());
+          _debugLogCertificateError(e);
         }
       }
     }
@@ -109,7 +116,7 @@ class _CertificateInfoPopupState extends State<CertificateInfoPopup> {
           otherCertificates.add(cert);
           await _getOtherCertificatesFromTopMain(otherCertificates, cert);
         } catch (e) {
-          log(e.toString());
+          _debugLogCertificateError(e);
         }
       }
     }
@@ -309,7 +316,7 @@ class _CertificateInfoPopupState extends State<CertificateInfoPopup> {
               ?.last
               .value;
     } catch (e) {
-      log(e.toString());
+      _debugLogCertificateError(e);
     }
     return null;
   }
@@ -329,7 +336,7 @@ class _CertificateInfoPopupState extends State<CertificateInfoPopup> {
               ?.last
               .value;
     } catch (e) {
-      log(e.toString());
+      _debugLogCertificateError(e);
     }
     return null;
   }
@@ -348,7 +355,7 @@ class _CertificateInfoPopupState extends State<CertificateInfoPopup> {
               ?.last
               .value;
     } catch (e) {
-      log(e.toString());
+      _debugLogCertificateError(e);
     }
     return null;
   }
@@ -368,7 +375,7 @@ class _CertificateInfoPopupState extends State<CertificateInfoPopup> {
               ?.last
               .value;
     } catch (e) {
-      log(e.toString());
+      _debugLogCertificateError(e);
     }
     return null;
   }
@@ -388,7 +395,7 @@ class _CertificateInfoPopupState extends State<CertificateInfoPopup> {
               ?.last
               .value;
     } catch (e) {
-      log(e.toString());
+      _debugLogCertificateError(e);
     }
     return null;
   }

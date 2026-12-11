@@ -121,19 +121,35 @@ class BrowserModel extends ChangeNotifier {
   }
 
   void closeTab(int index) {
+    if (index < 0 || index >= _webViewTabs.length) {
+      return;
+    }
+
+    final wasCurrentTab = index == _currentTabIndex;
+
     _webViewTabs.removeAt(index);
-    _currentTabIndex = _webViewTabs.length - 1;
+
+    if (_webViewTabs.isEmpty) {
+      _currentTabIndex = -1;
+      _currentWebViewModel.updateWithValue(WebViewModel());
+      notifyListeners();
+      return;
+    }
+
+    if (wasCurrentTab) {
+      // Prefer the tab that slid into this slot, otherwise the new last tab.
+      _currentTabIndex = min(index, _webViewTabs.length - 1);
+    } else if (index < _currentTabIndex) {
+      // A tab before the current one was closed, so the current one shifted down.
+      _currentTabIndex -= 1;
+    }
 
     for (int i = index; i < _webViewTabs.length; i++) {
       _webViewTabs[i].webViewModel.tabIndex = i;
     }
 
-    if (_currentTabIndex >= 0) {
-      _currentWebViewModel
-          .updateWithValue(_webViewTabs[_currentTabIndex].webViewModel);
-    } else {
-      _currentWebViewModel.updateWithValue(WebViewModel());
-    }
+    _currentWebViewModel
+        .updateWithValue(_webViewTabs[_currentTabIndex].webViewModel);
 
     notifyListeners();
   }

@@ -1,4 +1,4 @@
-package com.thawdezin.flutter_browser_app
+package com.thawdezin.frowser
 
 import android.app.SearchManager
 import android.content.Intent

@@ -1,5 +1,3 @@
-import 'dart:async';
-
 // import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -29,6 +27,9 @@ class _BrowserState extends State<Browser> with SingleTickerProviderStateMixin {
 
   var _isRestored = false;
 
+  BrowserModel? _browserModel;
+  WebViewModel? _currentWebViewModel;
+
   @override
   void initState() {
     super.initState();
@@ -52,17 +53,46 @@ class _BrowserState extends State<Browser> with SingleTickerProviderStateMixin {
 
   @override
   void dispose() {
+    _browserModel?.removeListener(_persistState);
+    _currentWebViewModel?.removeListener(_persistState);
     super.dispose();
   }
 
+  // Persistence is wired up exactly once per model instance. Doing this inside
+  // build() used to add a new listener on every rebuild, leaking listeners and
+  // firing redundant saves.
+  void _attachPersistence(BrowserModel browserModel, WebViewModel webViewModel) {
+    if (identical(_browserModel, browserModel) &&
+        identical(_currentWebViewModel, webViewModel)) {
+      return;
+    }
+
+    _browserModel?.removeListener(_persistState);
+    _currentWebViewModel?.removeListener(_persistState);
+
+    _browserModel = browserModel;
+    _currentWebViewModel = webViewModel;
+
+    browserModel.addListener(_persistState);
+    webViewModel.addListener(_persistState);
+  }
+
+  void _persistState() {
+    _browserModel?.save();
+  }
+
   restore() async {
-    var browserModel = Provider.of<BrowserModel>(context, listen: true);
+    var browserModel = Provider.of<BrowserModel>(context, listen: false);
     browserModel.restore();
   }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    var browserModel = Provider.of<BrowserModel>(context, listen: false);
+    var currentWebViewModel = Provider.of<WebViewModel>(context, listen: false);
+    _attachPersistence(browserModel, currentWebViewModel);
+
     if (!_isRestored) {
       _isRestored = true;
       restore();
@@ -76,15 +106,10 @@ class _BrowserState extends State<Browser> with SingleTickerProviderStateMixin {
   }
 
   Widget _buildBrowser() {
-    var currentWebViewModel = Provider.of<WebViewModel>(context, listen: true);
+    // Subscribes this widget to current-tab changes so the IndexedStack and
+    // tab viewer rebuild when the active tab switches.
+    Provider.of<WebViewModel>(context, listen: true);
     var browserModel = Provider.of<BrowserModel>(context, listen: true);
-
-    browserModel.addListener(() {
-      browserModel.save();
-    });
-    currentWebViewModel.addListener(() {
-      browserModel.save();
-    });
 
     var canShowTabScroller =
         browserModel.showTabScroller && browserModel.webViewTabs.isNotEmpty;
@@ -144,23 +169,17 @@ class _BrowserState extends State<Browser> with SingleTickerProviderStateMixin {
       return const EmptyTab();
     }
 
+    // Tab visibility side effects must not run during build. Scheduling a
+    // single post-frame callback also avoids firing them once per tab.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      webViewTabStateKey.currentState?.onShowTab();
+    });
+
     var stackChildren = <Widget>[
       IndexedStack(
         index: browserModel.getCurrentTabIndex(),
-        children: browserModel.webViewTabs.map((webViewTab) {
-          var isCurrentTab = webViewTab.webViewModel.tabIndex ==
-              browserModel.getCurrentTabIndex();
-
-          if (isCurrentTab) {
-            Future.delayed(const Duration(milliseconds: 100), () {
-              webViewTabStateKey.currentState?.onShowTab();
-            });
-          } else {
-            webViewTabStateKey.currentState?.onHideTab();
-          }
-
-          return webViewTab;
-        }).toList(),
+        children: browserModel.webViewTabs,
       ),
       _createProgressIndicator()
     ];

@@ -5,33 +5,29 @@ allprojects {
     }
 }
 
-ext {
-    compileSdkVersion   = 35                // or higher / as desired
-    targetSdkVersion    = 35                // or higher / as desired
-    appCompatVersion    = "1.4.2"           // or higher / as desired
-}
+rootProject.buildDir = "../build"
 
-//ext.kotlin_version = '1.8.10'
-ext.kotlin_version = '2.1.0'
-
-rootProject.buildDir = '../build'
 subprojects {
     project.buildDir = "${rootProject.buildDir}/${project.name}"
 }
 
-// Library တွေအားလုံးကို force to use sdk version of current project.
-// some library may use lower or deprecated sdk version
+// Force every Flutter plugin subproject onto the app's SDK level.
+// Several published plugins still declare an old compileSdk (e.g. android-31),
+// which AGP 9 rejects against modern AndroidX dependencies.
 subprojects {
-    afterEvaluate { project ->
-        if (project.plugins.hasPlugin("com.android.application") ||
-                project.plugins.hasPlugin("com.android.library")) {
-            project.android {
-                compileSdkVersion 35
-                buildToolsVersion "34.0.0"
-            }
+    plugins.withId("com.android.library") {
+        android {
+            compileSdk = 36
         }
     }
-    project.buildDir = "${rootProject.buildDir}/${project.name}"
+    plugins.withId("com.android.application") {
+        android {
+            compileSdk = 36
+        }
+    }
+}
+
+subprojects {
     project.evaluationDependsOn(":app")
 }
 

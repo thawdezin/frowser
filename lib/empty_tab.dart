@@ -18,8 +18,8 @@ class _EmptyTabState extends State<EmptyTab> {
 
   @override
   Widget build(BuildContext context) {
-    var browserModel = Provider.of<BrowserModel>(context, listen: true);
-    var settings = browserModel.getSettings();
+    // Keeps the empty state in sync with settings changes (e.g. search engine).
+    Provider.of<BrowserModel>(context, listen: true);
 
     return Scaffold(
       body: Padding(
